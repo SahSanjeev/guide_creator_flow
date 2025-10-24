@@ -83,8 +83,8 @@ class GuideCreatorFlow(Flow[GuideCreatorState]):
         os.makedirs("output", exist_ok=True)
 
         # Save the outline to a file
-        with open("output/guide_outline.json", "w") as f:
-            json.dump(outline_dict, f, indent=2)
+        with open("output/guide_outline.json", "w", encoding='utf-8') as f:
+            json.dump(outline_dict, f, indent=2, ensure_ascii=False)
 
         print(f"Guide outline created with {len(self.state.guide_outline.sections)} sections")
         return self.state.guide_outline
@@ -136,7 +136,7 @@ class GuideCreatorFlow(Flow[GuideCreatorState]):
         guide_content += f"## Conclusion\n\n{outline.conclusion}\n\n"
 
         # Save the guide
-        with open("output/complete_guide.md", "w") as f:
+        with open("output/complete_guide.md", "w", encoding='utf-8') as f:
             f.write(guide_content)
 
         print("\nComplete guide compiled and saved to output/complete_guide.md")
@@ -155,5 +155,154 @@ def plot():
     flow.plot("guide_creator_flow")
     print("Flow visualization saved to guide_creator_flow.html")
 
+
+def setup_rag():
+    """Setup RAG configuration with fallback to ChromaDB if Qdrant is not available"""
+    try:
+        from crewai.rag.config.utils import set_rag_config, get_rag_client, clear_rag_config
+        
+        # First try ChromaDB (default)
+        try:
+            from crewai.rag.chromadb.config import ChromaDBConfig
+            set_rag_config(ChromaDBConfig())
+            client = get_rag_client()
+            print("Using ChromaDB for RAG")
+            return client
+            
+        except Exception as e:
+            print(f"ChromaDB initialization failed: {e}")
+            
+        # Fallback to Qdrant if available
+        try:
+            import qdrant_client  # This will raise ImportError if not installed
+            from crewai.rag.qdrant.config import QdrantConfig
+            set_rag_config(QdrantConfig())
+            client = get_rag_client()
+            print("Using Qdrant for RAG")
+            return client
+            
+        except ImportError:
+            print("Qdrant client not installed. Install with: pip install qdrant-client")
+        except Exception as e:
+            print(f"Qdrant initialization failed: {e}")
+            
+        print("No RAG backend available. Some features may be limited.")
+        return None
+        
+    except Exception as e:
+        print(f"Error initializing RAG: {e}")
+        return None
+
+from crewai import Agent, Task, Crew, Process, LLM
+from crewai.knowledge.source.string_knowledge_source import StringKnowledgeSource
+
+# Create a knowledge source
+content = "Users name is John. He is 30 years old and lives in San Francisco."
+string_source = StringKnowledgeSource(content=content)
+
+# Create an LLM with a temperature of 0 to ensure deterministic outputs
+llm = LLM(model="gpt-4o-mini", temperature=0)
+
+# Create an agent with the knowledge store
+agent = Agent(
+    role="About User",
+    goal="You know everything about the user.",
+    backstory="You are a master at understanding people and their preferences.",
+    verbose=True,
+    allow_delegation=False,
+    llm=llm,
+)
+
+task = Task(
+    description="Answer the following questions about the user: {question}",
+    expected_output="An answer to the question.",
+    agent=agent,
+)
+
+crew = Crew(
+    agents=[agent],
+    tasks=[task],
+    verbose=True,
+    process=Process.sequential,
+    knowledge_sources=[string_source], # Enable knowledge by adding the sources here
+)
+
+def test_knowledge():
+    """Test the knowledge integration with CrewAI"""
+    try:
+        from crewai import LLM, Agent, Crew, Process, Task
+        from crewai.knowledge.source.crew_docling_source import CrewDoclingSource
+        
+        print("\n=== Testing Knowledge Integration ===\n")
+        
+        # Create a knowledge source from web content
+        print("Loading knowledge sources...")
+        content_source = CrewDoclingSource(
+            file_paths=[
+                "https://lilianweng.github.io/posts/2024-11-28-reward-hacking",
+                "https://lilianweng.github.io/posts/2024-07-07-hallucination",
+            ],
+        )
+        
+        # Create an LLM with a temperature of 0 to ensure deterministic outputs
+        llm = LLM(model="gpt-4.1", temperature=0)
+        
+        # Create an agent with the knowledge store
+        print("Initializing agent...")
+        agent = Agent(
+            role="Research Assistant",
+            goal="Provide accurate information about AI research papers",
+            backstory="You are an AI research assistant with deep knowledge of AI safety and machine learning papers.",
+            verbose=True,
+            allow_delegation=False,
+            llm=llm,
+        )
+        
+        # Define the task
+        task = Task(
+            description="""
+            Answer the following question about the provided research papers.
+            Be specific and include relevant details from the source material.
+            
+            Question: {question}
+            """,
+            expected_output="A detailed, well-structured answer with relevant citations.",
+            agent=agent,
+        )
+        
+        # Create the crew
+        crew = Crew(
+            agents=[agent],
+            tasks=[task],
+            verbose=True,
+            process=Process.sequential,
+            knowledge_sources=[content_source],
+        )
+        
+        # Test question
+        question = "What is reward hacking in AI systems? Provide key insights from the paper."
+        print(f"\nQuestion: {question}")
+        print("Processing...\n")
+        
+        # Execute the task
+        result = crew.kickoff(inputs={"question": question})
+        
+        print("\n=== Answer ===")
+        print(result)
+        return True
+        
+    except Exception as e:
+        print(f"Error testing knowledge: {str(e)}")
+        return False
+
+
 if __name__ == "__main__":
-    kickoff()
+    # Initialize RAG
+    rag_client = setup_rag()
+    
+    # Uncomment one of the following lines to choose what to run:
+    # 1. Run the knowledge test
+    test_knowledge()
+    
+    # 2. Or run the full guide creator flow
+    # kickoff()

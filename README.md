@@ -1,23 +1,74 @@
-# {{crew_name}} Crew
+# Guide Creator Flow with CrewAI
 
-Welcome to the {{crew_name}} Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+🚀 An AI-powered guide generation system that creates comprehensive, well-structured guides on any topic using CrewAI's multi-agent framework.
+
+## Features
+
+- **Topic Customization**: Generate guides on any subject
+- **Audience Targeting**: Create content for beginners, intermediate, or advanced readers
+- **Structured Output**: Well-organized markdown output with clear sections
+- **AI-Powered**: Leverages advanced language models for high-quality content generation
+- **Extensible Architecture**: Easy to modify and extend for different use cases
+
+## Demo
+
+[Add a short GIF or screenshot here showing the tool in action]
 
 ## Installation
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+1. **Prerequisites**:
+   - Python >=3.10 <3.14
+   - [UV](https://docs.astral.sh/uv/) for dependency management
 
-First, if you haven't already, install uv:
+2. **Set up the environment**:
+   ```bash
+   # Install UV if you haven't already
+   pip install uv
+   
+   # Clone the repository
+   git clone https://github.com/yourusername/guide-creator-flow.git
+   cd guide-creator-flow
+   
+   # Install dependencies
+   crewai install
+   ```
 
-```bash
-pip install uv
-```
+## Usage
 
-Next, navigate to your project directory and install the dependencies:
+1. Run the guide creator:
+   ```bash
+   crewai flow kickoff
+   ```
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
+2. Follow the prompts to enter your topic and target audience
+
+3. Find your generated guide in the `output` directory
+
+## How It Works
+
+The system uses multiple AI agents working together:
+- **Researcher**: Gathers information about the topic
+- **Content Writer**: Creates engaging, well-structured content
+- **Reviewer**: Ensures quality and consistency
+
+## Customization
+
+Edit the configuration files in `src/guide_creator_flow/crews/content_crew/config/` to:
+- Adjust AI model parameters
+- Modify content style and tone
+- Add custom templates
+
+## Contributing
+
+Contributions are welcome! Please read our [contributing guidelines](CONTRIBUTING.md) for details.
+
+## License
+
+[Your chosen license, e.g., MIT License]
+
+---
+
+Built with ❤️ using [CrewAI](https://crewai.com)
 
 ### Customizing
 
